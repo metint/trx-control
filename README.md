@@ -24,9 +24,9 @@ brands, configurations for a variety of transceiver models, a bunch
 of extensions, and, complete documentation online as well as in the form on
 manual pages.
 
-## Using trx-control from client software
+## Using trx-control in client software
 
-Software that wants to make use of trxd(8) should implement the trx-control
+Software that wants to make use of trxd(8) must implement the trx-control
 client/server protocol and talk to trxd(8) over the network, either over
 raw IP sockets or WebSockets.
 
