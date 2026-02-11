@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023 - 2024 Marc Balmer HB9SSB
+ * Copyright (c) 2023 - 2026 Marc Balmer HB9SSB
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to
@@ -74,7 +74,9 @@ static int	nmea_time(nmea_tag_t *, char *s);
 
 /* longitude and latitude conversion */
 static int	nmea_degrees(double *dst, char *src, int neg);
+#if 0
 static int	nmea_atoi(int64_t *dst, char *src);
+#endif
 
 static void
 nmea_dump(nmea_tag_t *t)
@@ -95,7 +97,7 @@ nmea_dump(nmea_tag_t *t)
 }
 
 /* Collect NMEA sentences from the device. */
-static int
+static void
 nmea_input(nmea_tag_t *t, int c, struct nmea *np)
 {	switch (c) {
 	case '$':
@@ -313,6 +315,7 @@ nmea_locator(nmea_tag_t *t)
 	return 0;
 }
 
+#if 0
 /*
  * Convert nmea integer/decimal values in the form of XXXX.Y to an integer value
  * if it's a meter/altitude value, will be returned as mm
@@ -342,6 +345,7 @@ nmea_atoi(int64_t *dst, char *src)
 	DPRINTFN(2,("%s -> %lld\n", src, *dst));
 	return 0;
 }
+#endif
 
 /*
  * Convert a nmea position in the form DDDMM.MMMM to an
@@ -351,8 +355,8 @@ static int
 nmea_degrees(double *dst, char *src, int neg)
 {
 	size_t ppos;
-	int i, n;
-	double deg = 0, min = 0, sec = 0;
+	int n;
+	double deg = 0, min = 0;
 	char *p;
 
 	while (*src == '0')
@@ -444,7 +448,6 @@ nmea_handler(void *arg)
 	nmea_tag_t *t = (nmea_tag_t *)arg;
 	struct nmea *np;
 	struct pollfd pfd;
-	int n, fd;
 	char data;
 
 	if (pthread_detach(pthread_self())) {
