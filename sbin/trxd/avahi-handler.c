@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024 Marc Balmer HB9SSB
+ * Copyright (c) 2024 - 2026 Marc Balmer HB9SSB
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to
@@ -106,7 +106,7 @@ entry_group_callback(AvahiEntryGroup *g, AvahiEntryGroupState state,
 static void
 create_services(AvahiClient *c, websocket_listener_t *w)
 {
-	char *n, path[128], ssl[128];
+	char *n, path[128];
 	int ret;
 	assert(c);
 

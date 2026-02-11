@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2025 Marc Balmer HB9SSB
+ * Copyright (c) 2025 - 2026 Marc Balmer HB9SSB
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to
@@ -48,7 +48,9 @@ cleanup(void *arg)
 static int
 device_monitor(sd_device_monitor *sddm, sd_device *device, void *arg)
 {
+#if 0
 	sd_event *event;
+#endif
 	sd_device_action_t action;
 	const char *devname;
 
@@ -56,8 +58,9 @@ device_monitor(sd_device_monitor *sddm, sd_device *device, void *arg)
 	if (!verbose)
 		return 0;
 
+#if 0
 	event = sd_device_monitor_get_event(sddm);
-
+#endif
 	sd_device_get_action(device, &action);
 	switch (action) {
 	case SD_DEVICE_ADD:
