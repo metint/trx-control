@@ -231,6 +231,16 @@ websocket_handler(void *arg)
 			exit(1);
 		}
 
+	if (pthread_mutex_unlock(&s->mutex2)) {
+		syslog(LOG_ERR, "websocket-handler: pthread_mutex_unlock");
+		exit(1);
+	}
+
+	if (pthread_mutex_unlock(&d->mutex2)) {
+		syslog(LOG_ERR, "websocket-handler: pthread_mutex_unlock");
+		exit(1);
+	}
+
 	sigaction(SIGPIPE, &(struct sigaction){sigpipe_handler}, NULL);
 
 	if (verbose)
@@ -247,6 +257,11 @@ websocket_handler(void *arg)
 			printf("websocket-handler: <- %s\n", buf);
 
 		if (buf != NULL) {
+			if (pthread_mutex_lock(&d->mutex2)) {
+				syslog(LOG_ERR, "websocket-handler: pthread_mutex_lock");
+				exit(1);
+			}
+
 			d->data = buf;
 			d->len = len;
 			if (pthread_cond_signal(&d->cond)) {
@@ -262,6 +277,11 @@ websocket_handler(void *arg)
 					    "pthread_cond_wait");
 					exit(1);
 				}
+
+			if (pthread_mutex_unlock(&d->mutex2)) {
+				syslog(LOG_ERR, "websocket-handler: pthread_mutex_unlock");
+				exit(1);
+			}
 		} else
 			syslog(LOG_ERR, "websocket-handler: received empty "
 			    "text frame, skipping it.");
