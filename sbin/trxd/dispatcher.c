@@ -57,6 +57,27 @@ extern int verbose;
 extern __thread int cat_device;
 
 static void
+duplicate_data(char **dest, size_t *dest_len, const char *src, size_t src_len)
+{
+	/* Create a private copy of the input buffer so that each Lua state
+	   (dispatcher and controller) owns and can independently free its own
+	   copy. Without this, both states try to free the same pointer via
+	   their respective lua_pushexternalstring callbacks, causing a double-free. */
+	if (src != NULL) {
+		*dest = malloc(src_len);
+		if (*dest == NULL) {
+			syslog(LOG_ERR, "dispatcher: malloc");
+			exit(1);
+		}
+		memcpy(*dest, src, src_len);
+		*dest_len = src_len;
+	} else {
+		*dest = NULL;
+		*dest_len = 0;
+	}
+}
+
+static void
 call_trx_controller(dispatcher_tag_t *d, trx_controller_tag_t *t)
 {
 	if (pthread_mutex_lock(&t->mutex)) {
@@ -71,8 +92,7 @@ call_trx_controller(dispatcher_tag_t *d, trx_controller_tag_t *t)
 
 	t->handler = "requestHandler";
 	t->response = NULL;
-	t->data = d->data;
-	t->len = d->len;
+	duplicate_data(&t->data, &t->len, d->data, d->len);
 
 	if (pthread_mutex_lock(&t->mutex2)) {
 		syslog(LOG_ERR, "dispatcher: pthread_mutex_lock");
@@ -134,8 +154,7 @@ call_sdr_controller(dispatcher_tag_t *d, sdr_controller_tag_t *t)
 
 	t->handler = "requestHandler";
 	t->response = NULL;
-	t->data = d->data;
-	t->len = d->len;
+	duplicate_data(&t->data, &t->len, d->data, d->len);
 
 	if (pthread_mutex_lock(&t->mutex2)) {
 		syslog(LOG_ERR, "dispatcher: pthread_mutex_lock");
@@ -197,15 +216,14 @@ call_gpio_controller(dispatcher_tag_t *d, gpio_controller_tag_t *t)
 
 	t->handler = "requestHandler";
 	t->response = NULL;
-	t->data = d->data;
-	t->len = d->len;
+	duplicate_data(&t->data, &t->len, d->data, d->len);
 
 	if (pthread_mutex_lock(&t->mutex2)) {
 		syslog(LOG_ERR, "dispatcher: pthread_mutex_lock");
 		exit(1);
 	}
 
-	/* We signal cond, and mutex gets owned by trx-controller */
+	/* We signal cond, and mutex gets owned by gpio-controller */
 	if (pthread_cond_signal(&t->cond1)) {
 		syslog(LOG_ERR, "dispatcher: pthread_cond_signal");
 		exit(1);
