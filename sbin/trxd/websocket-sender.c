@@ -87,9 +87,26 @@ websocket_sender(void *arg)
 			}
 		}
 
+		/* Copy the message locally so the dispatcher/extension can free
+		   or reuse the original pointer immediately after we signal. */
+		char *msg = strdup(s->data);
+		if (msg == NULL) {
+			syslog(LOG_ERR, "websocket-sender: strdup\n");
+			exit(1);
+		}
+
+		/* notify the producer that we're done with the old data */
+		s->data = NULL;
+		if (pthread_cond_signal(&s->cond2)) {
+			syslog(LOG_ERR, "websocket-sender: "
+			    "pthread_cond_signal");
+			exit(1);
+		}
+
 		if (verbose)
-			printf("websocket-sender: -> %s\n", s->data);
-		datasize = strlen(s->data);
+			printf("websocket-sender: -> %s\n", msg);
+
+		datasize = strlen(msg);
 		buf = malloc(datasize + MAX_WS_HEADER);
 		framesize = datasize;
 		if (buf == NULL) {
@@ -97,7 +114,7 @@ websocket_sender(void *arg)
 			exit(1);
 		}
 
-		wsMakeFrame((const uint8_t *)s->data, datasize,
+		wsMakeFrame((const uint8_t *)msg, datasize,
 		    (unsigned char *)buf, &framesize, WS_TEXT_FRAME);
 
 		if (s->ssl)
@@ -105,12 +122,7 @@ websocket_sender(void *arg)
 		else
 			send(s->socket, buf, framesize, 0);
 		free(buf);
-		s->data = NULL;
-		if (pthread_cond_signal(&s->cond2)) {
-			syslog(LOG_ERR, "websocket-sender: "
-			    "pthread_cond_signal");
-			exit(1);
-		}
+		free(msg);
 	}
 	pthread_cleanup_pop(0);
 	return NULL;
